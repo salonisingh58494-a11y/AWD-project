@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout | Paryavaran</title>
+
+<!-- REACT CDN -->
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #d4f1c5;
+  margin: 0;
+  padding: 0;
+}
+.container {
+  max-width: 500px;
+  margin: 3rem auto;
+  background: #fff;
+  padding: 2rem;
+  border-radius: 10px;
+  box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+h2 {
+  text-align: center;
+  color: #3b8a3e;
+  margin-bottom: 2rem;
+}
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: bold;
+}
+input[type="text"], input[type="email"], input[type="tel"] {
+  width: 100%;
+  padding: 0.6rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+.payment-option {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1rem;
+  gap: 0.5rem;
+  font-weight: normal;
+}
+#confirm-order {
+  width: 100%;
+  padding: 0.8rem;
+  border: none;
+  border-radius: 6px;
+  background: #3b8a3e;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 1rem;
+  transition: 0.3s;
+}
+#confirm-order:hover {
+  background: #1b5e20;
+}
+.back-link {
+  display: block;
+  text-align: center;
+  margin-top: 1rem;
+  color: #3b8a3e;
+  text-decoration: none;
+  font-weight: bold;
+  transition: 0.3s;
+}
+.back-link:hover {
+  color: #1b5e20;
+  text-decoration: underline;
+}
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script>
+// React Checkout Page
+function CheckoutApp() {
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState("");
+  const [payment, setPayment] = React.useState("COD");
+
+  // Form Submit Handler
+  async function handleSubmit(e) {
+    e.preventDefault();
+
+    const cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    if (cart.length === 0) {
+      alert("Your cart is empty!");
+      return;
+    }
+
+    // Send order to backend
+    for (const item of cart) {
+      await fetch("http://localhost:5000/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user: name,
+          product: item.name,
+          price: item.price,
+          paymentMethod: payment,
+          status: "Pending"
+        })
+      });
+    }
+
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+    orders.push({
+      date: new Date().toLocaleString(),
+      payment: payment,
+      items: cart,
+      total: cart.reduce((sum, x) => sum + Number(x.price), 0)
+    });
+
+    localStorage.setItem("orders", JSON.stringify(orders));
+    // ⬆⬆⬆ END FIX
+
+    localStorage.removeItem("cart");
+    alert("Order placed successfully!");
+    window.location.href = "order-success.html";
+  }
+
+  return React.createElement("div", { className: "container" }, [
+    React.createElement("h2", { key: 1 }, "Checkout"),
+
+    // Form
+    React.createElement("form", { key: 2, onSubmit: handleSubmit, id: "checkout-form" }, [
+      React.createElement("label", { key: "lbl1", htmlFor: "name" }, "Full Name"),
+      React.createElement("input", {
+        key: "name",
+        type: "text",
+        required: true,
+        placeholder: "Enter your name",
+        value: name,
+        onChange: (e) => setName(e.target.value)
+      }),
+
+      React.createElement("label", { key: "lbl2", htmlFor: "email" }, "Email"),
+      React.createElement("input", {
+        key: "email",
+        type: "email",
+        required: true,
+        placeholder: "Enter your email",
+        value: email,
+        onChange: (e) => setEmail(e.target.value)
+      }),
+
+      React.createElement("label", { key: "lbl3", htmlFor: "phone" }, "Phone Number"),
+      React.createElement("input", {
+        key: "phone",
+        type: "tel",
+        required: true,
+        placeholder: "Enter your phone number",
+        value: phone,
+        onChange: (e) => setPhone(e.target.value)
+      }),
+
+      React.createElement("h3", { key: "paytitle" }, "Select Payment Method"),
+
+      React.createElement("label", { key: "opt1", className: "payment-option" }, [
+        React.createElement("input", {
+          key: "opt1input",
+          type: "radio",
+          name: "payment",
+          value: "COD",
+          checked: payment === "COD",
+          onChange: () => setPayment("COD")
+        }),
+        "Cash on Delivery"
+      ]),
+
+      React.createElement("label", { key: "opt2", className: "payment-option" }, [
+        React.createElement("input", {
+          key: "opt2input",
+          type: "radio",
+          name: "payment",
+          value: "Online",
+          checked: payment === "Online",
+          onChange: () => setPayment("Online")
+        }),
+        "Online Payment"
+      ]),
+
+      React.createElement("button", {
+        key: "submit",
+        id: "confirm-order",
+        type: "submit"
+      }, "Confirm Order")
+    ]),
+
+    // Back Link
+    React.createElement("a", {
+      key: 3,
+      href: "index.html",
+      className: "back-link"
+    }, "← Back to Shop")
+  ]);
+}
+
+ReactDOM.createRoot(document.getElementById("root"))
+  .render(React.createElement(CheckoutApp));
+</script>
+
+</body>
+</html>

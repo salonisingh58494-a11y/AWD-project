@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Orders | Paryavaran</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Poppins", sans-serif; }
+    body { display: flex; min-height: 100vh; background: #d4f1c5; }
+
+    .sidebar {
+      width: 220px; background: #2c3e50; color: white;
+      flex-shrink: 0; padding-top: 20px; display: flex; flex-direction: column;
+    }
+    .sidebar h2 { text-align: center; margin-bottom: 30px; font-size: 22px; }
+    .sidebar a {
+      padding: 15px 20px; text-decoration: none; color: white;
+      display: flex; align-items: center; gap: 10px; transition: background 0.3s;
+    }
+    .sidebar a:hover { background: #34495e; }
+    .sidebar a.active { background: #16a085; }
+
+    .main { flex: 1; padding: 30px; }
+    h1 { text-align: center; color: #34495e; margin-bottom: 20px; }
+
+    .controls {
+      display: flex; justify-content: space-between;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+    }
+    input, select {
+      padding: 8px 12px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px;
+    }
+
+    table {
+      width: 100%; border-collapse: collapse; background: white; border-radius: 10px;
+      overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    th, td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
+    th { background: #16a085; color: white; }
+    tr:hover { background: #f8f9f9; transition: 0.3s; }
+
+    .action {
+      padding: 8px 12px; border: none; border-radius: 6px;
+      cursor: pointer; color: white; font-weight: 500;
+      transition: 0.3s ease; margin: 2px;
+    }
+
+    .accept { background: #4caf50; }
+    .reject { background: #f44336; }
+    .accept:hover { background: #43a047; }
+    .reject:hover { background: #e53935; }
+
+    .status-pending { color: orange; font-weight: bold; }
+    .status-accepted { color: green; font-weight: bold; }
+    .status-rejected { color: red; font-weight: bold; }
+
+    @media(max-width: 768px) {
+      .sidebar { width: 60px; }
+      .sidebar h2, .sidebar a span { display: none; }
+      .sidebar a { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>Paryavaran</h2>
+    <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i><span> Dashboard</span></a>
+    <a href="manage-products.html"><i class="fas fa-box"></i><span> Products</span></a>
+    <a href="manage-orders.html" class="active"><i class="fas fa-shopping-cart"></i><span> Orders</span></a>
+    <a href="manage-users.html"><i class="fas fa-users"></i><span> Users</span></a>
+    <a href="index.html"><i class="fas fa-arrow-left"></i><span> Back to Shop</span></a>
+    <a href="logout.html"><i class="fas fa-right-from-bracket"></i><span> Logout</span></a>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <h1>Manage Orders</h1>
+
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="Search by user or product...">
+      <select id="statusFilter">
+        <option value="All">All</option>
+        <option value="Pending">Pending</option>
+        <option value="Accepted">Accepted</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>User</th><th>Product</th><th>Status</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="orderTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const apiUrl = "http://localhost:5000/api/orders";
+    let allOrders = [];
+
+    // Fetch and display orders
+    async function fetchOrders() {
+      try {
+        const res = await fetch(apiUrl);
+        allOrders = await res.json();
+        renderOrders(allOrders);
+      } catch (error) {
+        console.error("❌ Error fetching orders:", error);
+      }
+    }
+
+    // Render orders in table
+    function renderOrders(orders) {
+      const tbody = document.getElementById("orderTable");
+      tbody.innerHTML = "";
+
+      if (!orders.length) {
+        tbody.innerHTML = `<tr><td colspan="5">No orders found.</td></tr>`;
+        return;
+      }
+
+      orders.forEach(o => {
+        const statusClass =
+          o.status === "Pending"
+            ? "status-pending"
+            : o.status === "Accepted"
+            ? "status-accepted"
+            : "status-rejected";
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${o._id}</td>
+            <td>${o.user}</td>
+            <td>${o.product}</td>
+            <td class="${statusClass}">${o.status}</td>
+            <td>
+              <button class="action accept" onclick='updateOrderStatus("${o._id}", "Accepted")'>
+                <i class="fas fa-check"></i> Accept
+              </button>
+              <button class="action reject" onclick='updateOrderStatus("${o._id}", "Rejected")'>
+                <i class="fas fa-times"></i> Reject
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Update order status
+    async function updateOrderStatus(id, status) {
+      try {
+        await fetch(`${apiUrl}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        });
+        fetchOrders(); // Refresh
+      } catch (error) {
+        console.error("❌ Error updating order:", error);
+      }
+    }
+
+    // 🔍 Search + Filter
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const search = e.target.value.toLowerCase();
+      const filtered = allOrders.filter(
+        o =>
+          o.user.toLowerCase().includes(search) ||
+          o.product.toLowerCase().includes(search)
+      );
+      renderOrders(filtered);
+    });
+
+    document.getElementById("statusFilter").addEventListener("change", (e) => {
+      const value = e.target.value;
+      const filtered =
+        value === "All" ? allOrders : allOrders.filter(o => o.status === value);
+      renderOrders(filtered);
+    });
+
+    fetchOrders();
+  </script>
+
+</body>
+</html>

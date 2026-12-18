@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Eco Hunter Game</title>
+<!-- Load React, ReactDOM, and Babel --><script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+/* Base Styles */
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: #e4f6e4;
+  overflow-x: hidden; /* Prevent horizontal scroll on small screens */
+}
+.navbar {
+  background: #2f6b2f;
+  color: white;
+  padding: 15px 25px;
+  font-size: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* --- NEW LAYOUT STYLES --- */
+.game-layout {
+  display: flex;
+  justify-content: center; /* Center the overall group */
+  align-items: flex-start; /* Align all three columns to the top */
+  gap: 30px; /* Space between board and sidebars */
+  max-width: 1200px; 
+  margin: 30px auto; /* Center the layout container */
+  flex-wrap: wrap; /* Ensure responsiveness on smaller screens */
+}
+.sidebar-left, .sidebar-right {
+  width: 200px; /* Fixed width for side panels */
+  padding: 15px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+  flex-shrink: 0; /* Prevent shrinking on smaller screens */
+}
+
+/* Left Sidebar: Collected Plants */
+.sidebar-left {
+  min-height: 500px; /* Match board height for visual balance */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.collected-display-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #2f6b2f;
+  margin-bottom: 15px;
+  border-bottom: 2px solid #a5cda5;
+  padding-bottom: 5px;
+  width: 100%;
+  text-align: center;
+}
+.collected-icons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.collected-icon {
+  font-size: 40px;
+  animation: bounce 0.5s ease-out;
+}
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+    100% { transform: translateY(0); }
+}
+
+/* Right Sidebar: Controls */
+.sidebar-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.controls {
+  text-align: center;
+  font-size: 18px;
+  color: #333;
+  width: 100%;
+}
+.controls p {
+  margin: 10px 0;
+}
+.status-message {
+  font-weight: bold;
+  color: #2f6b2f;
+  min-height: 30px;
+  margin-bottom: 20px !important;
+}
+
+/* Game Board */
+.board {
+  /* Increased Board Size */
+  width: 500px;
+  height: 500px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  background: white;
+  border-radius: 12px;
+  border: 5px solid #2f6b2f;
+  flex-shrink: 0; /* Prevent shrinking on smaller screens */
+}
+.cell {
+  border: 1px solid #a5cda5;
+  position: relative;
+  font-size: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  color: #555;
+}
+
+/* Player & Items */
+.player {
+  width: 30px;
+  height: 30px;
+  background: #2f6b2f;
+  border: 3px solid white;
+  box-shadow: 0 0 5px black;
+  border-radius: 50%;
+  position: absolute;
+  z-index: 10;
+  animation: pop 0.3s ease;
+}
+@keyframes pop {
+  0% { transform: scale(0.2); }
+  100% { transform: scale(1); }
+}
+.plant {
+  position: absolute;
+  font-size: 28px;
+  animation: float 1.5s infinite ease-in-out;
+  z-index: 5;
+}
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+  100% { transform: translateY(0); }
+}
+.bug {
+  position: absolute;
+  font-size: 28px;
+  animation: wriggle 0.5s infinite, glow 1s infinite alternate;
+  z-index: 5;
+}
+@keyframes wriggle {
+  0% { transform: rotate(0); }
+  50% { transform: rotate(15deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes glow {
+  0% { filter: drop-shadow(0 0 0 red); }
+  100% { filter: drop-shadow(0 0 8px red); }
+}
+
+/* Controls & Buttons */
+.start-btn {
+  background: #2f6b2f;
+  color: white;
+  padding: 14px 25px;
+  font-size: 20px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 10px; /* Reduced margin to fit in sidebar */
+  width: 90%; /* Make buttons full width of the sidebar */
+  transition: 0.3s;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.start-btn:hover {
+  background: #45a845;
+}
+
+/* --- NEW DICE STYLING (REPLACING BUTTON) --- */
+.dice-container {
+    perspective: 800px;
+    margin: 20px auto;
+    width: 80px; /* Size of the dice container */
+    height: 80px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* Add glow to indicate it's clickable */
+    filter: drop-shadow(0 0 5px rgba(47, 107, 47, 0.5));
+    transition: filter 0.3s ease;
+}
+.dice-container:hover {
+    filter: drop-shadow(0 0 12px rgba(47, 107, 47, 0.8));
+}
+.dice-container.disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    filter: none;
+}
+
+.dice {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(0deg) rotateY(0deg); /* Initial rotation */
+    transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Springy animation */
+    border-radius: 15px; /* So the edges are slightly rounded */
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.dice-face-3d {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    background: #f0f0f0; /* Light background for the face */
+    border: 2px solid #2f6b2f; /* Dark green border */
+    border-radius: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 45px; /* Large number */
+    font-weight: bold;
+    color: #2f6b2f;
+}
+
+/* Position faces */
+.face1 { transform: rotateY(0deg) translateZ(40px); }
+.face6 { transform: rotateY(180deg) translateZ(40px); }
+.face2 { transform: rotateX(90deg) translateZ(40px); }
+.face5 { transform: rotateX(-90deg) translateZ(40px); }
+.face3 { transform: rotateY(-90deg) translateZ(40px); }
+.face4 { transform: rotateY(90deg) translateZ(40px); }
+
+/* Animation for dice roll */
+.dice-rolling {
+    animation: spinDice 0.5s linear infinite;
+}
+
+@keyframes spinDice {
+    0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+    100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(360deg); }
+}
+
+/* Win Box & Modal */
+.win-box {
+  text-align: center;
+  padding: 30px;
+  font-size: 28px;
+  color: #2f6b2f;
+  font-weight: bold;
+  background: white;
+  border: 4px solid #45a845;
+  border-radius: 12px;
+  margin: 30px auto;
+  width: 450px; /* Slightly wider for details */
+  position: relative; /* For the close button */
+}
+
+/* Close button on Win Box */
+.close-win-box {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    font-size: 30px;
+    color: #dc3545; /* Red cross */
+    cursor: pointer;
+    font-weight: bold;
+    background: none;
+    border: none;
+    line-height: 1;
+    padding: 0;
+    transition: transform 0.2s ease-in-out;
+}
+.close-win-box:hover {
+    transform: scale(1.2) rotate(90deg);
+}
+
+/* --- WIN DETAILS STYLING (NEW) --- */
+.collected-details-list {
+    margin-top: 20px;
+    padding: 10px;
+    text-align: left;
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #f9fff9;
+}
+.plant-detail-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px dashed #e0e0e0;
+}
+.plant-detail-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+.plant-icon {
+    font-size: 45px;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+.plant-info {
+    font-size: 16px;
+    font-weight: normal;
+    color: #333;
+}
+.plant-info strong {
+    display: block;
+    font-size: 18px;
+    color: #2f6b2f;
+    margin-bottom: 4px;
+}
+.plant-info p {
+    margin: 0;
+    font-size: 14px;
+    color: #555;
+}
+
+/* Media Queries for Responsiveness */
+@media (max-width: 992px) {
+    .game-layout {
+        flex-direction: column; /* Stack columns on smaller screens */
+        align-items: center; /* Center items when stacked */
+        gap: 20px;
+    }
+    .sidebar-left, .sidebar-right, .board {
+        width: 90%; /* Make them wider on smaller screens */
+        max-width: 500px; /* Cap their max width */
+    }
+    .sidebar-left {
+        min-height: auto; /* Allow height to adjust */
+    }
+}
+@media (max-width: 576px) {
+    .navbar {
+        font-size: 20px;
+        padding: 10px 15px;
+    }
+    .win-box {
+        width: 90%;
+        padding: 20px;
+        font-size: 24px;
+    }
+    .plant-icon {
+        font-size: 35px;
+        margin-right: 10px;
+    }
+    .plant-info strong {
+        font-size: 16px;
+    }
+    .plant-info p {
+        font-size: 12px;
+    }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ---------------------------------
+// GAME LOGIC CONSTANTS
+// ---------------------------------
+// 1. Plants (Go up) - 10 total (Ladders)
+const PLANTS = {
+    1: 38,
+    4: 14,
+    9: 31,
+    18: 41,
+    21: 42,
+    28: 84,
+    36: 44,
+    51: 67,
+    71: 91,
+    80: 100 // Direct Win!
+};
+
+// 2. Visual Bug Spots (Penalty spots)
+const VISUAL_BUG_SPOTS = {
+    16: true, 33: true, 47: true, 49: true, 62: true,
+    64: true, 87: true, 93: true, 95: true, 98: true,
+    30: true, 55: true, 70: true
+};
+
+// 3. Plant collection spots (Stores icons)
+const COLLECT_SPOTS = {
+    10: '🌳', 
+    25: '🍀', 
+    40: '🌼', 
+    60: '🌻', 
+    85: '🍄'
+};
+
+// 4. Plant Details for Win Screen
+const PLANT_DETAILS = {
+    '🌳': { name: 'Ficus benghalensis (Banyan)', description: 'One of the largest known trees, symbolizing longevity and providing vast shade.' },
+    '🍀': { name: 'Epipremnum aureum (Money Plant)', description: 'A common indoor air purifier, believed to attract good luck and prosperity.' },
+    '🌼': { name: 'Jasminum sambac (Mogra)', description: 'Known for its intense, sweet fragrance, often used in perfumes and religious ceremonies.' },
+    '🌻': { name: 'Helianthus annuus (Sunflower)', description: 'Famous for its bright colors, tracking the sun, and yielding highly nutritious seeds.' },
+    '🍄': { name: 'Agave attenuata (Lion’s Tail)', description: 'A striking succulent known for its rosette shape and low maintenance requirements.' },
+    '✨': { name: 'Luck Charm', description: 'A special token received at a bug spot for extra good fortune and progress!' },
+};
+
+// Dice face mapping for 3D dice
+const DICE_FACES = {
+    1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6'
+};
+
+// ---------------------------------
+// React Component
+// ---------------------------------
+
+function PlantGame() {
+    // Game State
+    const [position, setPosition] = useState(1);
+    const [diceValue, setDiceValue] = useState(null);
+    const [message, setMessage] = useState('Click "Start Game" to begin!');
+    const [collectedItems, setCollectedItems] = useState([]);
+    const [isWinner, setIsWinner] = useState(false);
+    const [gameStarted, setGameStarted] = useState(false);
+    const [isMoving, setIsMoving] = useState(false); // Controls dice rolling and player movement
+    
+    // Sound Ref 
+    const bugBiteSoundRef = useRef(null);
+    const hasInitializedAudio = useRef(false); 
+    const diceRef = useRef(null); // Ref for the 3D dice element
+
+    // useEffect to load sound
+    useEffect(() => {
+        bugBiteSoundRef.current = new Audio('https://s3.amazonaws.com/html5rocks/tutorials/games/assetmanager/audio/hit.mp3'); 
+        bugBiteSoundRef.current.load();
+        bugBiteSoundRef.current.volume = 0.5;
+    }, []);
+
+    // Function to initialize audio context on first user click
+    const initializeAudioContext = () => {
+        if (bugBiteSoundRef.current && !hasInitializedAudio.current) {
+            bugBiteSoundRef.current.play().then(() => {
+                bugBiteSoundRef.current.pause();
+                hasInitializedAudio.current = true;
+                console.log("Audio Context successfully initialized.");
+            }).catch(e => {
+                console.warn("Initial sound play failed (expected if blocked), but context might still be active.");
+                hasInitializedAudio.current = true;
+            });
+        }
+    };
+
+    // Function to play bug bite sound
+    const playBugBiteSound = () => {
+        if (bugBiteSoundRef.current) {
+            bugBiteSoundRef.current.currentTime = 0; 
+            bugBiteSoundRef.current.volume = 0.8; 
+            console.log("Bug penalty sound triggered and attempting to play.");
+            bugBiteSoundRef.current.play().catch(e => console.error("Could not play sound (Browser block?):", e));
+        }
+    };
+
+    // Dice Roll Handler
+    const rollDice = () => {
+        if (isWinner || isMoving) return; // Prevent multiple rolls or rolls while moving
+
+        setIsMoving(true); // Lock the dice
+        const roll = Math.floor(Math.random() * 6) + 1;
+        setDiceValue(roll);
+
+        // --- Dice Animation ---
+        if (diceRef.current) {
+            diceRef.current.classList.add('dice-rolling'); // Start spinning animation
+        }
+
+        setTimeout(() => {
+            // Apply a random rotation to simulate a roll, landing on the correct face
+            let xDeg = 0;
+            let yDeg = 0;
+            let zDeg = 0;
+
+            // Randomize starting rotation to make it feel less predictable
+            const randomRotation = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            xDeg += randomRotation(3, 5) * 90; // Spin multiple times
+            yDeg += randomRotation(3, 5) * 90;
+            zDeg += randomRotation(3, 5) * 90;
+
+            // Adjust final rotation to show the correct face
+            switch (roll) {
+                case 1: xDeg += 0; yDeg += 0; break;
+                case 2: xDeg += 90; yDeg += 0; break;
+                case 3: xDeg += 0; yDeg += -90; break;
+                case 4: xDeg += 0; yDeg += 90; break;
+                case 5: xDeg += -90; yDeg += 0; break;
+                case 6: xDeg += 180; yDeg += 0; break;
+                default: break;
+            }
+            
+            if (diceRef.current) {
+                diceRef.current.classList.remove('dice-rolling'); // Stop spinning
+                diceRef.current.style.transform = `rotateX(${xDeg}deg) rotateY(${yDeg}deg) rotateZ(${zDeg}deg)`;
+            }
+            // End Dice Animation
+            
+            let newPosition = position + roll;
+
+            // Set up a short delay for player movement after dice animation
+            setTimeout(() => {
+                // --- Game Logic Check ---
+                if (newPosition >= 100) {
+                    setPosition(100);
+                    setIsWinner(true);
+                    setMessage(`Congratulations! You reached 100 and won! You collected ${collectedItems.length} plants.`); 
+                    setIsMoving(false);
+                    return;
+                }
+
+                if (PLANTS[newPosition]) {
+                    const finalPosition = PLANTS[newPosition];
+                    
+                    if (finalPosition === 100) {
+                        setPosition(100);
+                        setIsWinner(true);
+                        setMessage(`Congratulations! You won with ${collectedItems.length} collected plants!`); 
+                        setIsMoving(false);
+                        return;
+                    } 
+                    
+                    setPosition(finalPosition);
+                    setMessage(`Great! A helpful plant! You climbed from ${newPosition} to ${finalPosition}.`); 
+                    setIsMoving(false);
+                    return;
+                }
+
+                // Friendly Bug Logic
+                if (VISUAL_BUG_SPOTS[newPosition]) {
+                    playBugBiteSound(); // Play sound!
+                    setPosition(newPosition); // Move to the spot first
+
+                    if (collectedItems.length > 1) {
+                        const lastPlant = collectedItems[collectedItems.length - 1];
+                        setCollectedItems(prevItems => prevItems.slice(0, -1)); // Remove last item
+                        setMessage(`Oh no! A bug stole one plant (${lastPlant}), but the rest are safe!`); 
+                    } else if (collectedItems.length === 1) {
+                        setMessage(`Close call! A bug appeared, but you managed to save your only plant (${collectedItems[0]})!`); 
+                    } else {
+                        const bonusPlant = '✨'; 
+                        if (!collectedItems.includes(bonusPlant)) {
+                            setCollectedItems(prevItems => [...prevItems, bonusPlant]);
+                            setMessage(`Phew! A bug spot, but you found a 'Luck Charm' (${bonusPlant})!`); 
+                        } else {
+                             setMessage(`A bug spot! Luckily, nothing happened this time!`);
+                        }
+                    }
+                    setIsMoving(false);
+                    return;
+                }
+                
+                // Collectible Plant Spots
+                const plantType = COLLECT_SPOTS[newPosition];
+                let msg = `You rolled ${roll} and moved to ${newPosition}.`; 
+
+                if (plantType) {
+                    if (!collectedItems.includes(plantType)) {
+                        setCollectedItems(prevItems => [...prevItems, plantType]);
+                        msg = `Awesome! You collected a ${plantType}. Total: ${collectedItems.length + 1}`; 
+                    } else {
+                        msg = `You landed on the ${plantType} spot again. Total: ${collectedItems.length}`; 
+                    }
+                }
+                
+                setPosition(newPosition);
+                setMessage(msg);
+                setIsMoving(false);
+
+            }, 700); // Delay for player movement after dice animation (0.7s)
+
+        }, 500); // Initial delay for dice animation (0.5s)
+    };
+
+    // Reset Game (Called by Close button on Win Box or Start Screen)
+    const resetGame = () => {
+        setPosition(1);
+        setDiceValue(null);
+        setMessage('Click "Roll Dice" to start!'); 
+        setCollectedItems([]);
+        setIsWinner(false);
+        setGameStarted(false);
+        setIsMoving(false);
+        // Reset dice rotation for next game
+        if (diceRef.current) {
+             diceRef.current.style.transform = `rotateX(0deg) rotateY(0deg)`;
+        }
+    };
+
+    // This function creates the 1-100 board layout (Snakes and Ladders style)
+    function getCellNumber(i) {
+        const row = 9 - Math.floor(i / 10);
+        const col = i % 10;
+        if (row % 2 !== 0) { 
+            // Odd rows (counting from the bottom row 0), numbers go right-to-left
+            return row * 10 + (10 - col);
+        } else {
+            // Even rows, numbers go left-to-right
+            return row * 10 + col + 1;
+        }
+    }
+
+    // --- UI Rendering (JSX) ---
+    return (
+      <>
+        {/* Navbar */}
+        <div className="navbar">
+            🌿 Plant Hunter Game
+            <div>Collect Plants • Avoid Bugs!</div>
+        </div>
+
+        {/* Start Game Button */}
+        {!gameStarted && (
+          <div style={{ textAlign: 'center', marginTop: '50px' }}>
+            <h2>Welcome to Eco Game! (Snakes & Ladders Style)</h2>
+            <p>Reach 100 to win. Collect plants along the way.</p>
+            <p>Green plants (🌱) are **Ladders** (move up), and **Red bordered** bugs (🐞) are **Hazards**.</p> 
+            
+            <p style={{fontWeight: 'bold', color: '#2f6b2f'}}>Good News: All bug spots now have 'Friendly' Penalties!</p>
+            <p>Bugs will never steal all your plants, and if you have none, you might even get a 'Luck Charm'!</p>
+
+            <button className="start-btn" onClick={() => {
+                initializeAudioContext(); 
+                setGameStarted(true);
+                setMessage("Click the Dice to roll!");
+            }}>
+                Start Game
+            </button>
+          </div>
+        )}
+
+        {/* Main Game Area (Three-Column Layout) */}
+        {gameStarted && !isWinner && (
+          <div className="game-layout">
+            
+            {/* LEFT SIDEBAR: Collected Plants */}
+            <div className="sidebar-left">
+                <p className="collected-display-title">
+                    Collected Plants ({collectedItems.length})
+                </p>
+                <div className="collected-icons">
+                    {collectedItems.length > 0 ? (
+                        collectedItems.map((item, index) => (
+                            <span key={index} className="collected-icon">{item}</span>
+                        ))
+                    ) : (
+                        <span style={{fontSize: '16px', color: '#999'}}>No plants yet!</span>
+                    )}
+                </div>
+            </div>
+
+            {/* CENTER: Board */}
+            <div className="board">
+              {Array.from({ length: 100 }).map((_, i) => {
+                const num = getCellNumber(i);
+                return (
+                  <div className="cell" key={i}>
+                    {num}
+                    {PLANTS[num] && <div className="plant">🌱</div>}
+                    {VISUAL_BUG_SPOTS[num] && <div className="bug">🐞</div>} {/* Visual Bug Icon */}
+                    {COLLECT_SPOTS[num] && <div className="plant">{COLLECT_SPOTS[num]}</div>}
+                    {num === position && <div className="player"></div>}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* RIGHT SIDEBAR: Controls */}
+            <div className="sidebar-right">
+              <div className="controls">
+                <p className="status-message">{message}</p>
+                
+                <div style={{fontSize: '20px', fontWeight: 'bold', margin: '10px 0'}}>
+                    Position: <span style={{color: '#2f6b2f'}}>{position}</span>
+                </div>
+                
+                {/* NEW 3D DICE */}
+                <div className={`dice-container ${isMoving ? 'disabled' : ''}`} onClick={rollDice}>
+                    <div ref={diceRef} className="dice">
+                        <div className="dice-face-3d face1">{DICE_FACES[1]}</div>
+                        <div className="dice-face-3d face2">{DICE_FACES[2]}</div>
+                        <div className="dice-face-3d face3">{DICE_FACES[3]}</div>
+                        <div className="dice-face-3d face4">{DICE_FACES[4]}</div>
+                        <div className="dice-face-3d face5">{DICE_FACES[5]}</div>
+                        <div className="dice-face-3d face6">{DICE_FACES[6]}</div>
+                    </div>
+                </div>
+
+                <p style={{marginTop: '0', fontSize: '16px', color: '#555'}}>Click the dice to roll!</p>
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* Win Box (UPDATED to show plant names and descriptions & Close button) */}
+        {isWinner && (
+          <div className="win-box">
+            <button className="close-win-box" onClick={resetGame}>✖</button> {/* Close Button */}
+            <span style={{fontSize: '40px'}}>🎉</span>
+            <h2 style={{marginTop: '10px', color: '#45a845'}}>Congratulations! You Won!</h2>
+            <p style={{fontSize: '18px', fontWeight: 'bold'}}>You collected {collectedItems.length} plants.</p>
+            
+            <h3 style={{ borderBottom: '2px solid #a5cda5', paddingBottom: '5px', marginBottom: '15px', color: '#2f6b2f', fontSize: '20px' }}>
+                Your Collected Plants
+            </h3>
+            <div className="collected-details-list">
+              {collectedItems.length > 0 ? (
+                collectedItems.map((icon, index) => {
+                  const details = PLANT_DETAILS[icon] || { name: 'Unknown Plant', description: 'Details not available.' };
+                  return (
+                    <div key={index} className="plant-detail-item">
+                      <span className="plant-icon">{icon}</span>
+                      <div className="plant-info">
+                        <strong>{details.name}</strong>
+                        <p>{details.description}</p>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p style={{textAlign: 'center', color: '#888'}}>No plants collected 😢. Try again next time!</p>
+              )}
+            </div>
+            
+            <button className="start-btn" onClick={resetGame} style={{fontSize: '18px', marginTop: '20px'}}>
+                Play Again
+            </button>
+          </div>
+        )}
+      </>
+    );
+}
+
+// Render the game in the 'root' div
+ReactDOM.createRoot(document.getElementById("root")).render(<PlantGame />);
+
+</script>
+</body>
+</html>

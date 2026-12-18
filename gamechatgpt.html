@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paryavaran Game</title>
+  <!-- React and ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+  <style>
+    body { font-family: Arial, sans-serif; text-align:center; margin:20px; }
+    .board { display:grid; grid-template-columns:repeat(10,40px); grid-template-rows:repeat(10,40px); gap:3px; justify-content:center; margin-bottom:20px;}
+    .cell { border:1px solid #333; display:flex; justify-content:center; align-items:center; font-size:12px; background:#f0f0f0; }
+    .cell.player { background:#ffeb3b; }
+    .cell.plant { background:#4caf50; color:white; }
+    .cell.bug { background:#f44336; color:white; }
+    button { padding:10px 20px; font-size:16px; cursor:pointer; }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+const BOARD_SIZE = 10;
+const TOTAL_CELLS = BOARD_SIZE * BOARD_SIZE;
+
+// Plants and Bugs positions
+const plants = { 3: 22, 8: 30, 28: 84, 58: 77, 75: 86, 80: 99 };
+const bugs = { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73 };
+
+function Game() {
+  const [playerPos, setPlayerPos] = React.useState(1);
+  const [dice, setDice] = React.useState(null);
+  const [collectedPlants, setCollectedPlants] = React.useState([]);
+  const [message, setMessage] = React.useState("Roll the dice to start!");
+
+  const rollDice = () => {
+    const diceNum = Math.floor(Math.random() * 6) + 1;
+    let nextPos = playerPos + diceNum;
+    if (nextPos > TOTAL_CELLS) nextPos = TOTAL_CELLS;
+
+    setDice(diceNum);
+
+    // Check Plants
+    if (plants[nextPos]) {
+      setPlayerPos(plants[nextPos]);
+      setCollectedPlants([...collectedPlants, nextPos]);
+      setMessage(`Yay! You found a plant and climbed to ${plants[nextPos]}!`);
+    }
+    // Check Bugs
+    else if (bugs[nextPos]) {
+      if (collectedPlants.length > 0) {
+        setCollectedPlants([]);
+        setPlayerPos(nextPos);
+        setMessage(`Oh no! Bug at ${nextPos}. You lost all plants!`);
+      } else {
+        const backPos = Math.max(1, nextPos - 10);
+        setPlayerPos(backPos);
+        setMessage(`Bug at ${nextPos}, move back to ${backPos}!`);
+      }
+    } else {
+      setPlayerPos(nextPos);
+      setMessage(`You rolled ${diceNum} and moved to ${nextPos}`);
+    }
+
+    // Check Win
+    if (Object.keys(plants).every(p => collectedPlants.includes(parseInt(p)))) {
+      setMessage("🎉 Congratulations! You collected all plants and won!");
+    }
+  }
+
+  const renderBoard = () => {
+    const cells = [];
+    for (let i = TOTAL_CELLS; i >= 1; i--) {
+      let className = "cell";
+      if (i === playerPos) className += " player";
+      if (Object.keys(plants).includes(i.toString())) className += " plant";
+      if (Object.keys(bugs).includes(i.toString())) className += " bug";
+
+      cells.push(<div key={i} className={className}>{i}</div>);
+    }
+    return cells;
+  }
+
+  return (
+    <div>
+      <h1>Paryavaran Snake-Bug Game</h1>
+      <div className="board">{renderBoard()}</div>
+      <button onClick={rollDice}>Roll Dice 🎲</button>
+      <p>{message}</p>
+      <p>Collected Plants: {collectedPlants.join(", ") || "None"}</p>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Game />);
+
+</script>
+
+</body>
+</html>

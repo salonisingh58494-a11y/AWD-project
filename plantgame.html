@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>React Plant Hunter Game</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  body{margin:0;font-family:Segoe UI;background:#e4f6e4;}
+  .navbar{background:#2f6b2f;color:white;padding:15px 25px;font-size:22px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 10px rgba(0,0,0,0.2)}
+  
+  .board{width:330px;height:330px;margin:30px auto;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);background:white;border-radius:10px;border:4px solid #2f6b2f}
+  .cell{border:1px solid #a5cda5;position:relative;font-size:13px;display:flex;justify-content:center;align-items:center}
+  .player{width:22px;height:22px;background:#2f6b2f;border-radius:50%;position:absolute;animation:pop 0.3s ease}
+  @keyframes pop{0%{transform:scale(0.2)}100%{transform:scale(1)}}
+  .start-btn,.roll-btn{background:#2f6b2f;color:white;padding:12px 20px;font-size:18px;border:none;border-radius:10px;cursor:pointer;margin-top:15px;transition:0.3s}
+  .start-btn:hover,.roll-btn:hover{background:#45a845}
+  .plant{position:absolute;width:24px;height:24px;animation:float 1.5s infinite ease-in-out}
+  @keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+  .bug{position:absolute;width:23px;height:23px;animation:wriggle 0.5s infinite,glow 1s infinite alternate;}
+  @keyframes wriggle{0%{transform:rotate(0)}50%{transform:rotate(15deg)}100%{transform:rotate(0)}}
+  @keyframes glow{0%{filter:drop-shadow(0 0 0 red)}100%{filter:drop-shadow(0 0 8px red)}}
+  .win-box{text-align:center;padding:20px;font-size:24px;color:#2f6b2f;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+function Navbar(){
+  return <div className="navbar">🌿 Plant Hunter Game <div>Collect plants • Bugs push you back!</div></div>;
+}
+
+function PlantGame(){
+  const [position,setPosition] = React.useState(100);
+  const [dice,setDice] = React.useState(0);
+  const [started,setStarted] = React.useState(false);
+  const [won,setWon] = React.useState(false);
+  const [collected,setCollected] = React.useState([]);
+
+  const plantPositions = {6:"🌱",21:"🌿",34:"🍀",55:"🌵",64:"🌳",88:"🌼",72:"🌺",61:"🍃",20:"🎍"};
+  const bugPositions = {90:true, 80:true, 70:true, 60:true, 50:true, 40:true, 30:true, 15:true};
+
+  function rollDice(){
+    const d = Math.floor(Math.random()*6)+1;
+    setDice(d);
+
+    let steps = d;
+
+    const interval = setInterval(()=>{
+      setPosition(prev => {
+        if(steps <= 0) return prev;
+        let next = prev - 1;
+        steps--;
+
+        // Collect plant
+        if(plantPositions[next] && !collected.includes(next)){
+          setCollected(prevC => [...prevC, next]);
+        }
+
+        // Bug effect
+        if(bugPositions[next]){
+          setCollected(prevC => prevC.slice(0, prevC.length-1));
+          next = Math.min(100, next + 10);
+          steps = 0;
+        }
+
+        // Check win
+        if(next <= 1){
+          setWon(true);
+          clearInterval(interval);
+          return 1;
+        }
+
+        if(steps <= 0) clearInterval(interval);
+        return next;
+      });
+    },200);
+  }
+
+  function getCellNumber(i){
+  const row = 9 - Math.floor(i / 10);
+  const col = i % 10;
+  if(row % 2 === 0){
+    return row*10 + col + 1;
+  } else {
+    // right to left
+    return row*10 + (10 - col);
+  }
+}
+
+  return (
+    <>
+      <Navbar/>
+
+      {!started && (
+        <div style={{textAlign:'center',marginTop:'20px'}}>
+          <button className="start-btn" onClick={()=>setStarted(true)}>Start Game</button>
+        </div>
+      )}
+
+      {started && !won && (
+        <>
+          <div className="board">
+            {Array.from({length:100}).map((_,i)=>{
+              const num = getCellNumber(i);
+              return (
+                <div className="cell" key={i}>
+                  {num}
+
+                  {plantPositions[num] && (
+                    <div className="plant">{plantPositions[num]}</div>
+                  )}
+
+                  {bugPositions[num] && (
+                    <div className="bug">🐛</div>
+                  )}
+
+                  {num === position && <div className="player"></div>}
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{textAlign:'center',fontSize:'20px'}}>
+            <p>Dice: <b>{dice}</b></p>
+            <button className="roll-btn" onClick={rollDice}>Roll Dice</button>
+            <p>Position: <b>{position}</b></p>
+            <p>Collected Plants: {collected.length} / {Object.keys(plantPositions).length}</p>
+          </div>
+        </>
+      )}
+
+      {won && (
+        <div className="win-box">
+          🎉 You reached the Trophy!<br/>
+          🌱 You win only the plants you collected! 🎁
+        </div>
+      )}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<PlantGame/>);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logging Out...</title>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #f9f9f9;
+      margin: 0;
+    }
+    .box {
+      background: #fff;
+      padding: 30px 40px;
+      border-radius: 8px;
+      box-shadow: 0px 4px 8px rgba(0,0,0,0.15);
+      text-align: center;
+    }
+    .box h2 {
+      margin: 0 0 10px;
+      color: #333;
+    }
+    .box p {
+      color: #666;
+      margin: 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="root"></div>
+
+  <script>
+    const App = () => {
+
+      React.useEffect(() => {
+        localStorage.removeItem("userToken");
+        sessionStorage.clear();
+
+        setTimeout(() => {
+          window.location.href = "index.html"; 
+        }, 1000);
+      }, []);
+
+      return React.createElement(
+        "div",
+        { className: "box" },
+        [
+          React.createElement("h2", { key: 1 }, "Logging Out..."),
+          React.createElement("p", { key: 2 }, "You will be redirected shortly.")
+        ]
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(React.createElement(App));
+  </script>
+
+</body>
+</html>
